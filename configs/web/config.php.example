@@ -1,0 +1,7 @@
+<?php
+// DB 접속 정보. 나쁜 습관 5: 웹 폴더에 평문 저장 → web 장악 시 바로 노출.
+// (근본 대책은 웹 루트 밖 + 권한 제한 + 비밀 관리 도구. 이 랩에선 취약점 시연용.)
+define('DB_HOST', '192.168.10.20');
+define('DB_USER', 'webapp');
+define('DB_PASS', '<CHANGE_ME>');
+define('DB_NAME', 'corp');
