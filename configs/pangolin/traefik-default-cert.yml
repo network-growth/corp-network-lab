@@ -1,0 +1,19 @@
+# /opt/pangolin/config/traefik/dynamic_config.yml 맨 끝에 덧붙이는 블록
+#
+# 왜: 공인 도메인이 없어 Let's Encrypt 발급이 실패하면 Traefik은 자기 기본
+#     자체서명 인증서(SAN = *.traefik.default)를 내보낸다. Pangolin CLI는
+#     인증서 검증을 끌 수 없어서 이름 불일치로 연결을 거부한다.
+#     → 기본 인증서를 pangolin.lab.local용으로 바꿔준다.
+#
+# 경로는 "컨테이너 기준". docker-compose.yml의
+#   ./config/traefik:/etc/traefik:ro
+# 매핑 때문에 호스트의 /opt/pangolin/config/traefik/ 가 컨테이너 안 /etc/traefik/ 이다.
+#
+# 적용: cd /opt/pangolin && sudo docker compose restart traefik
+
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /etc/traefik/pangolin.crt
+        keyFile: /etc/traefik/pangolin.key
