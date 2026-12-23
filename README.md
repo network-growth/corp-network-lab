@@ -13,6 +13,7 @@ VirtualBox VM 몇 대로 **가상 회사 네트워크**를 세우고, 일부러 
 4. **일부러 나쁜 습관 7가지**를 넣어 "대충 만든 회사"를 만든다.
 5. 직원 PC가 감염됐다고 가정하고 **고객 카드번호 탈취까지** 공격을 재현한다.
 6. 방어를 **5겹** 쌓아, 같은 공격이 어디서 막히는지 확인한다.
+7. (확장) **Pangolin**을 자체호스팅해 VPN 기기의 **DNS 조회까지** 정책으로 통제한다.
 
 ## 구성
 
@@ -99,6 +100,29 @@ VirtualBox VM 몇 대로 **가상 회사 네트워크**를 세우고, 일부러 
 | web→db 카드번호 유출 | 전부 유출 | 컬럼 권한으로 차단 |
 | ping (raw 소켓) | 실행됨 | SELinux 차단 |
 
+## 확장: Pangolin DNS 필터링
+
+WireGuard가 "**어디까지** 갈 수 있나"를 통제했다면, 이번엔 "**무엇을** 조회할 수 있나"까지 통제한다.
+web 서버에 **Pangolin 1.28**(WireGuard 기반 자체호스팅 제로트러스트 접속 도구)을 올리고, 새 클라이언트 VM을 터널로 붙인 뒤 광고·악성 도메인 차단을 켰다.
+
+```
+[Windows] ─관리망 192.168.56.0/24─ [web = Pangolin 서버] ─corp-lan─ [pangolin-client]
+                                    traefik·gerbil·pangolin           CLI → 터널 100.90.x
+                                                                      DNS 프록시 100.96.128.1
+```
+
+| 조회 | 필터 전 | 필터 후 |
+|---|---|---|
+| `doubleclick.net` | NOERROR, IP 6개, 1050ms | **NXDOMAIN, 0ms** |
+| `google.com` | 정상 | 정상 (통과) |
+
+넘어야 했던 것:
+- **격리된 사내망 접근** — web에 관리망 랜카드 추가
+- **로컬 랩 TLS 벽** — 공인 도메인이 없어 Let's Encrypt 실패 → SAN 맞춘 자체서명 인증서를 Traefik 기본 인증서로 + 클라이언트 신뢰 등록 (CLI는 검증을 끌 수 없음)
+- **무료/유료 경계** — 기계 클라이언트 역할 지정·쿼리 로그는 Enterprise 기능 → 사용자 로그인(디바이스 코드) 방식으로 전환
+
+자세히: [docs/05-pangolin-dns-filtering.md](docs/05-pangolin-dns-filtering.md)
+
 ## 핵심 교훈
 
 - **보안은 한 겹으로 안 된다.** SELinux는 ping을 막았지만 DB 탈취(정상 업무의 악용)는 못 막았다. 여러 겹이 필요하다.
@@ -110,5 +134,6 @@ VirtualBox VM 몇 대로 **가상 회사 네트워크**를 세우고, 일부러 
 - [configs/fw/](configs/fw/) — OPNsense 방화벽 규칙, WireGuard 설정 요약
 - [configs/web/](configs/web/) — 취약/수정 PHP, SELinux 메모
 - [configs/db/](configs/db/) — DB 생성·권한 SQL (취약판/최소권한판)
+- [configs/pangolin/](configs/pangolin/) — Traefik 기본 인증서 설정, 인증서 생성·클라이언트 신뢰 스크립트
 
-> 비밀번호·개인 키는 모두 자리표시자로 두었다. 실제 값은 포함하지 않는다.
+> 비밀번호·개인 키·Pangolin 클라이언트 ID/secret·설치 토큰은 모두 자리표시자로 두었다. 실제 값은 포함하지 않는다.
